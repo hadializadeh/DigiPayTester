@@ -1,6 +1,6 @@
 {
   "name": "digipay-tester",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "DigiPay web-service & checkout tester",
   "main": "main.js",
   "scripts": {

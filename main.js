@@ -1,8 +1,18 @@
-const { app, BrowserWindow, ipcMain, session, clipboard, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, session, clipboard, safeStorage, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 let win, cbUrl = '';
+
+// Electron bug: the gateway page creates/destroys iframes quickly and Electron throws
+// "Render frame was disposed before WebFrameMain could be accessed" from its own event code.
+// It is harmless, so ignore it instead of showing a crash dialog.
+process.on('uncaughtException', (err) => {
+  const msg = String((err && err.message) || err);
+  if (/Render frame was disposed|WebFrameMain/.test(msg)) { console.warn('ignored:', msg); return; }
+  dialog.showErrorBox('Error', (err && err.stack) || msg);
+});
+
 
 function createWindow() {
   win = new BrowserWindow({
