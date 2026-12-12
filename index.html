@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>DigiPay Tester</title>
+<style>
+:root{--bg:#e9edf1;--ink:#16263a;--pane:#fff;--line:#d3dae2;--mut:#66768a;--acc:#d6343b;--ok:#17803d;--warn:#b8650a;--err:#c0262d;--code:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:13px/1.7 Tahoma,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--ink);color:#fff}
+header h1{font-size:15px;margin:0;flex:1}
+#envbox{display:flex;align-items:center;gap:8px}
+#envtag{padding:1px 10px;border-radius:3px;font-weight:700;font-size:12px;background:#2f7d5b}
+#envtag.prod{background:var(--acc)}
+select,input,textarea,button{font:inherit;color:inherit}
+header select{background:#243a52;color:#fff;border:1px solid #3b5470;border-radius:4px;padding:3px 6px}
+main{flex:1;display:flex;min-height:0}
+#work{flex:1.25;display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--line)}
+#log{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--pane)}
+nav{display:flex;background:var(--pane);border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:9px 18px;cursor:pointer;border-bottom:3px solid transparent;color:var(--mut)}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:700}
+.panel{display:none;flex:1;overflow:auto;padding:16px;min-height:0}
+.panel.on{display:block}
+#p-browser.on{display:flex;flex-direction:column;padding:0}
+.bar{display:flex;gap:6px;padding:6px;background:var(--pane);border-bottom:1px solid var(--line)}
+.bar input{flex:1;direction:ltr}
+webview{flex:1;width:100%;background:#fff}
+h2{font-size:14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:12px}
+input,select,textarea{border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:#fff;color:var(--ink)}
+input.l,textarea{direction:ltr;text-align:left}
+button.b{background:var(--ink);color:#fff;border:0;border-radius:4px;padding:7px 16px;cursor:pointer}
+button.b.pay{background:var(--acc);padding:10px 26px;font-size:14px}
+button.b.s{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.cart{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.cart table{width:100%;border-collapse:collapse}
+.cart td,.cart th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+.cart tfoot td{font-weight:700;border:0;padding-top:10px}
+#st{margin:12px 0;padding:9px 12px;border-radius:4px;background:var(--code);border-right:4px solid var(--line);min-height:38px}
+#st.ok{border-color:var(--ok)}#st.w{border-color:var(--warn)}#st.e{border-color:var(--err)}
+.hint{color:var(--mut);font-size:12px;margin:4px 0 12px}
+#log .bar{justify-content:space-between;align-items:center;font-weight:700}
+#entries{flex:1;overflow:auto;padding:8px}
+details{border:1px solid var(--line);border-radius:4px;margin-bottom:6px;background:#fff}
+summary{padding:6px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+summary small{color:var(--mut);direction:ltr}
+.tag{padding:0 7px;border-radius:3px;font-size:12px;font-weight:700;direction:ltr;color:#fff;background:var(--mut)}
+.tag.ok{background:var(--ok)}.tag.e{background:var(--err)}
+.sec{padding:0 10px 8px}.sec h4{margin:8px 0 3px;font-size:12px;color:var(--mut)}
+pre{margin:0;padding:8px;background:var(--code);border-radius:4px;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all;font:12px/1.5 Consolas,monospace;max-height:280px;overflow:auto}
+.row{display:flex;gap:8px;margin-bottom:10px}
+</style></head><body>
+<header>
+  <h1>DigiPay Tester — تست وب‌سرویس و فرایند خرید</h1>
+  <div id="envbox"><span id="envtag">UAT</span>
+    <select id="env"><option value="uat">محیط تست (uat)</option><option value="prod">عملیاتی (production)</option></select></div>
+</header>
+<main>
+<section id="work">
+  <nav>
+    <button data-t="store" class="on">فروشگاه</button>
+    <button data-t="browser">صفحه پرداخت دیجی‌پی</button>
+    <button data-t="editor">ویرایشگر درخواست</button>
+    <button data-t="settings">تنظیمات</button>
+  </nav>
+
+  <div class="panel on" id="p-store">
+    <h2>سبد خرید</h2>
+    <div class="cart">
+      <table><thead><tr><th>محصول</th><th>کد (SKU)</th><th>قیمت واحد</th><th>تعداد</th><th>جمع</th></tr></thead>
+        <tbody><tr><td id="c-name"></td><td id="c-sku" class="l"></td><td id="c-price"></td><td id="c-qty"></td><td id="c-sum"></td></tr></tbody>
+        <tfoot><tr><td colspan="4">مبلغ قابل پرداخت</td><td id="c-total"></td></tr></tfoot></table>
+    </div>
+    <div class="row"><button class="b pay" id="pay">پرداخت با دیجی‌پی</button><button class="b s" id="newOrder">سفارش جدید</button></div>
+    <div id="st">آماده. اطلاعات حساب را در «تنظیمات» وارد کنید و پرداخت را بزنید.</div>
+    <div id="refundBox" hidden class="cart">
+      <h2>بازگشت وجه (refund)</h2>
+      <div class="row"><label>مبلغ (در واحد انتخاب‌شده)<input id="ramt" class="l"></label>
+      <label>دلیل<input id="rdesc" value="تست"></label></div>
+      <button class="b" id="refund">ارسال درخواست refund</button>
+    </div>
+  </div>
+
+  <div class="panel" id="p-browser">
+    <div class="bar"><button class="b s" id="back">بازگشت</button><input id="url" class="l" readonly></div>
+    <webview id="wv" partition="digipay" src="about:blank"></webview>
+  </div>
+
+  <div class="panel" id="p-editor">
+    <div class="row">
+      <label>قالب درخواست<select id="estep"><option value="auth">احراز هویت</option><option value="ticket">ساخت تیکت</option><option value="verify">verify</option><option value="deliver">deliver</option><option value="refund">refund</option><option value="custom">دلخواه</option></select></label>
+      <label style="width:90px">متد<select id="em"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select></label>
+      <label style="flex:1">آدرس<input id="eu" class="l"></label>
+    </div>
+    <label>هدرها (JSON)<textarea id="eh" rows="5"></textarea></label><br>
+    <label>بدنه<textarea id="eb" rows="12"></textarea></label><br>
+    <button class="b" id="esend">ارسال</button> <button class="b s" id="eload">بارگذاری مجدد قالب</button>
+    <p class="hint">قالب‌ها با مقادیر فعلی فروشگاه و تنظیمات پر می‌شوند. توکن و کد رهگیری از مرحله‌های قبل خودکار جایگذاری می‌شود.</p>
+  </div>
+
+  <div class="panel" id="p-settings">
+    <h2>اطلاعات حساب دیجی‌پی</h2>
+    <div class="grid">
+      <label>نام کاربری<input id="usr" class="l"></label>
+      <label>رمز عبور<input id="pwd" class="l" type="password"></label>
+      <label>Client ID<input id="cid" class="l"></label>
+      <label>Client Secret<input id="csec" class="l" type="password"></label>
+    </div>
+    <p><button type="button" class="b s" id="togsec">نمایش رمز عبور و Client Secret</button></p>
+    <script>
+      document.getElementById('togsec').onclick = function () {
+        var show = document.getElementById('pwd').type === 'password';
+        ['pwd', 'csec'].forEach(function (id) { document.getElementById(id).type = show ? 'text' : 'password'; });
+        this.textContent = show ? 'مخفی کردن رمز عبور و Client Secret' : 'نمایش رمز عبور و Client Secret';
+      };
+    </script>
+    <h2>به‌روزرسانی برنامه</h2>
+    <div class="grid">
+      <label>توکن GitHub (فقط‌خواندنی)<input id="ghtok" class="l" type="password" placeholder="github_pat_..."></label>
+    </div>
+    <p>
+      <button type="button" class="b s" id="savetok">ذخیره توکن</button>
+      <button type="button" class="b" id="chkupd">بررسی و به‌روزرسانی</button>
+      <span id="updmsg" style="margin-inline-start:10px"></span>
+    </p>
+    <p class="hint" id="verline"></p>
+    <script>
+      (async function () {
+        var $m = document.getElementById('updmsg');
+        document.getElementById('verline').textContent = 'نسخه فعلی: ' + await dp.version() + ((await dp.hasToken()) ? ' — توکن ذخیره شده است.' : '');
+        dp.onUpdate(function (d) { $m.textContent = d.msg; document.getElementById('chkupd').disabled = !d.done; });
+        document.getElementById('savetok').onclick = async function () {
+          var ok = await dp.setToken(document.getElementById('ghtok').value);
+          document.getElementById('ghtok').value = '';
+          $m.textContent = ok ? 'توکن ذخیره شد.' : 'توکن پاک شد یا ذخیره نشد.';
+        };
+        document.getElementById('chkupd').onclick = function () { this.disabled = true; dp.checkUpdate(); };
+      })();
+    </script>
+    <h2>سفارش</h2>
+    <div class="grid">
+      <label>نام محصول<input id="pname" value="محصول تست"></label>
+      <label>SKU<input id="psku" class="l" value="TEST-001"></label>
+      <label>قیمت واحد<input id="pprice" class="l" value="500000"></label>
+      <label>تعداد<input id="pqty" class="l" value="1"></label>
+      <label>شناسه دسته‌بندی<input id="pcat" class="l" value="0"></label>
+      <label>واحد پول<select id="cur"><option value="IRT">تومان</option><option value="IRR">ریال</option></select></label>
+      <label>موبایل خریدار<input id="mob" class="l" value="09120000000"></label>
+    </div>
+    <label>آدرس callback
+      <input id="cb" class="l" value="https://example.com/digipay/callback"></label>
+    <p class="hint">این آدرس به دیجی‌پی داده می‌شود. وقتی صفحهٔ دیجی‌پی به آن برمی‌گردد، برنامه درخواست را قبل از خروج می‌گیرد و فرایند را همین‌جا ادامه می‌دهد؛ پس لازم نیست آدرس واقعاً باز شود. اگر دیجی‌پی دامنهٔ مجاز می‌خواهد، دامنهٔ ثبت‌شده را بگذارید.</p>
+    <p class="hint">هیچ‌یک از این اطلاعات روی دیسک ذخیره نمی‌شود و با بستن برنامه پاک می‌شود.</p>
+  </div>
+</section>
+
+<section id="log">
+  <div class="bar"><span>گزارش وب‌سرویس‌ها</span><button class="b s" id="clear">پاک کردن</button></div>
+  <div id="entries"></div>
+</section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const val = (id) => $('#' + id).value.trim();
+const S = { token: null, order: null, attempt: 0, paid: false, tracking: null, type: '0', pid: null };
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const J = (r) => { try { return JSON.parse(r.body); } catch { return {}; } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const fmt = (n) => Number(n).toLocaleString('fa-IR');
+
+const base = () => $('#env').value === 'prod' ? 'https://api.mydigipay.com/digipay/api' : 'https://uat.mydigipay.info/digipay/api';
+const total = () => (+val('pprice') || 0) * (+val('pqty') || 0);
+const rial = (a) => Math.round(a * ($('#cur').value === 'IRT' ? 10 : 1));
+const unit = () => ($('#cur').value === 'IRT' ? 'تومان' : 'ریال');
+
+function status(msg, cls) { const e = $('#st'); e.className = cls || ''; e.textContent = msg; }
+function tab(t) {
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === 'p-' + t));
+}
+document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => tab(b.dataset.t)));
+
+function cart() {
+  $('#c-name').textContent = val('pname'); $('#c-sku').textContent = val('psku');
+  $('#c-price').textContent = fmt(val('pprice')) + ' ' + unit(); $('#c-qty').textContent = fmt(val('pqty'));
+  $('#c-sum').textContent = $('#c-total').textContent = fmt(total()) + ' ' + unit();
+}
+['pname', 'psku', 'pprice', 'pqty', 'cur'].forEach((id) => $('#' + id).addEventListener('input', cart));
+$('#env').onchange = () => {
+  const p = $('#env').value === 'prod'; $('#envtag').textContent = p ? 'PRODUCTION' : 'UAT'; $('#envtag').className = p ? 'prod' : '';
+  S.token = null;
+};
+
+// ---- request templates (same shapes the official WooCommerce plugin sends)
+const H = (json) => ({ 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded; charset=utf-8', Agent: 'WEB', 'Digipay-Version': '2022-02-02' });
+const B = {
+  auth: () => ({ name: 'احراز هویت', method: 'POST', url: base() + '/oauth/token',
+    headers: { ...H(0), Authorization: 'Basic ' + btoa(val('cid') + ':' + val('csec')) },
+    body: new URLSearchParams({ username: val('usr'), password: val('pwd'), grant_type: 'password' }).toString() }),
+  ticket: () => ({ name: 'ساخت تیکت', method: 'POST', url: base() + '/tickets/business?type=11', bearer: true, headers: H(1),
+    body: JSON.stringify({ amount: rial(total()), cellNumber: val('mob'), providerId: S.pid || 'ORDER___1', callbackUrl: val('cb'),
+      basketDetailsDto: { basketId: S.pid || 'ORDER___1', items: [{ sellerId: 1, supplierId: 1, productCode: val('psku'), brand: '', productType: 1, count: +val('pqty') || 1, categoryId: val('pcat') || '0' }] } }, null, 2) }),
+  verify: () => ({ name: 'verify', method: 'POST', url: base() + '/purchases/verify?type=' + S.type, bearer: true, headers: H(1),
+    body: JSON.stringify({ trackingCode: S.tracking || '', providerId: S.pid || '' }, null, 2) }),
+  deliver: () => ({ name: 'deliver', method: 'POST', url: base() + '/purchases/deliver?type=' + S.type, bearer: true, headers: H(1),
+    body: JSON.stringify({ deliveryDate: Date.now(), invoiceNumber: String(S.order || ''), trackingCode: S.tracking || '', products: [val('pname')] }, null, 2) }),
+  refund: () => ({ name: 'refund', method: 'POST', url: base() + '/refunds?type=' + S.type, bearer: true, headers: H(1),
+    body: JSON.stringify({ amount: rial(+val('ramt') || total()), providerId: (S.order || 'ORDER') + '___R' + Date.now(), saleTrackingCode: S.tracking || '', description: val('rdesc') }, null, 2) }),
+};
+
+// ---- sending + logging
+async function send(st) {
+  if (st.bearer && !S.token) await login();
+  const h = { ...st.headers };
+  if (st.bearer) h.Authorization = 'Bearer ' + S.token;
+  const r = await window.dp.http({ method: st.method, url: st.url, headers: h, body: st.body });
+  log(st.name || 'درخواست', { method: st.method, url: st.url, headers: h, body: st.body }, r);
+  if (r.status === 401 && st.bearer && !st._retry) { S.token = null; await login(); return send({ ...st, _retry: 1 }); }
+  return r;
+}
+async function login() {
+  const r = await send(B.auth());
+  S.token = J(r).access_token || null;
+  if (!S.token) throw new Error('احراز هویت ناموفق: ' + (J(r).error_description || J(r).error || (J(r).result || {}).message || r.error || r.status));
+}
+
+const pretty = (s) => { try { return JSON.stringify(JSON.parse(s), null, 2); } catch { return s || ''; } };
+function curl(rq) {
+  const hs = Object.entries(rq.headers || {}).map(([k, v]) => ` -H '${k}: ${v}'`).join('');
+  return `curl -X ${rq.method} '${rq.url}'${hs}` + (rq.body ? ` --data-raw '${String(rq.body).replace(/'/g, "'\\''")}'` : '');
+}
+function log(name, rq, rs) {
+  const d = document.createElement('details');
+  const ok = rs.status >= 200 && rs.status < 300;
+  const cls = rs.error ? 'e' : ok ? 'ok' : rs.status === '—' ? '' : 'e';
+  let path = rq.url; try { const u = new URL(rq.url); path = u.pathname.replace('/digipay/api', '') + u.search; } catch {}
+  d.innerHTML = `<summary><b>${esc(name)}</b><span class="tag ${cls}">${rs.error ? 'ERR' : rs.status}</span><small>${esc(rq.method)} ${esc(path)}</small><small>${rs.ms || 0}ms</small><small>${new Date().toLocaleTimeString('en-GB')}</small></summary>
+  <div class="sec"><h4>درخواست</h4><pre>${esc(rq.method + ' ' + rq.url)}\n${esc(Object.entries(rq.headers || {}).map(([k, v]) => k + ': ' + v).join('\n'))}\n\n${esc(pretty(rq.body))}</pre>
+  <h4>پاسخ</h4><pre>${rs.error ? esc('خطای شبکه: ' + rs.error) : esc(Object.entries(rs.headers || {}).map(([k, v]) => k + ': ' + v).join('\n') + '\n\n' + pretty(rs.body))}</pre>
+  <div class="row" style="margin-top:6px"><button class="b s" data-c>کپی curl</button></div></div>`;
+  d.querySelector('[data-c]').onclick = () => window.dp.copy(curl(rq));
+  const box = $('#entries'); box.prepend(d); d.open = true;
+  while (box.children.length > 60) box.lastChild.remove();
+}
+$('#clear').onclick = () => ($('#entries').innerHTML = '');
+
+// ---- purchase flow
+async function pay() {
+  try {
+    if (!S.order || S.paid) { S.order = String(Date.now()).slice(-8); S.attempt = 0; S.paid = false; $('#refundBox').hidden = true; }
+    S.attempt++; S.pid = S.order + '___' + S.attempt;
+    status('در حال ساخت تیکت...');
+    const r = await send(B.ticket()), j = J(r);
+    if (j.result && j.result.status === 0 && j.redirectUrl) {
+      window.dp.setCallback(val('cb'));
+      $('#wv').src = j.redirectUrl; tab('browser');
+      status('در انتظار پرداخت در صفحهٔ دیجی‌پی...');
+    } else status('ساخت تیکت ناموفق: ' + ((j.result && j.result.message) || r.error || r.status), 'e');
+  } catch (e) { status(e.message, 'e'); }
+}
+async function verify() {
+  for (let i = 0; i < 5; i++) {
+    const r = await send(B.verify()), st = (J(r).result || {}).status;
+    if (st === 0) {
+      S.paid = true;
+      if (['5', '13'].includes(String(S.type))) { status('verify موفق؛ در حال ارسال deliver...', 'w'); await send(B.deliver()); }
+      status('پرداخت تایید شد. کد رهگیری: ' + S.tracking + ' | نوع: ' + S.type, 'ok');
+      $('#ramt').value = total(); $('#refundBox').hidden = false; return;
+    }
+    if (st === 9011) { status('تراکنش در انتظار است (۹۰۱۱)؛ تلاش مجدد تا ۵ ثانیه دیگر...', 'w'); await sleep(5000); continue; }
+    return status('verify ناموفق: ' + (((J(r).result || {}).message) || r.error || r.status), 'e');
+  }
+  status('verify: تعداد تلاش‌ها به حد مجاز رسید.', 'e');
+}
+window.dp.onCallback(async (d) => {
+  log('بازگشت از دیجی‌پی (callback)', { method: d.method, url: d.url, headers: {}, body: JSON.stringify(d.data) }, { status: '—', body: JSON.stringify(d.data), headers: {}, ms: 0 });
+  tab('store');
+  const x = d.data; S.tracking = x.trackingCode; S.type = x.type || '0';
+  if (x.result !== 'SUCCESS') return status('پرداخت ناموفق یا لغو شد. result = ' + (x.result || 'نامشخص'), 'e');
+  if (String(x.amount) !== String(rial(total()))) status('هشدار: مبلغ callback (' + x.amount + ') با مبلغ سفارش (' + rial(total()) + ' ریال) یکی نیست. verify ادامه می‌یابد.', 'w');
+  else status('پرداخت برگشت. در حال verify...');
+  try { await verify(); } catch (e) { status(e.message, 'e'); }
+});
+$('#pay').onclick = pay;
+$('#newOrder').onclick = () => { S.order = null; S.paid = false; S.tracking = null; $('#refundBox').hidden = true; status('سفارش جدید آماده است.'); };
+$('#refund').onclick = async () => {
+  try { const r = await send(B.refund()), j = J(r);
+    status(j.result && j.result.status === 0 ? 'refund انجام شد. کد: ' + j.trackingCode : 'refund ناموفق: ' + ((j.result || {}).message || r.error || r.status), j.result && j.result.status === 0 ? 'ok' : 'e');
+  } catch (e) { status(e.message, 'e'); }
+};
+
+// ---- browser pane
+const wv = $('#wv');
+wv.addEventListener('did-navigate', (e) => ($('#url').value = e.url));
+wv.addEventListener('did-navigate-in-page', (e) => ($('#url').value = e.url));
+$('#back').onclick = () => wv.canGoBack() && wv.goBack();
+
+// ---- free request editor
+function loadTpl() {
+  const k = $('#estep').value; if (k === 'custom') return;
+  const t = B[k]();
+  $('#em').value = t.method; $('#eu').value = t.url; $('#eb').value = t.body || '';
+  $('#eh').value = JSON.stringify({ ...t.headers, ...(t.bearer ? { Authorization: 'Bearer ' + (S.token || '') } : {}) }, null, 2);
+}
+$('#estep').onchange = loadTpl; $('#eload').onclick = loadTpl;
+$('#esend').onclick = async () => {
+  let h; try { h = JSON.parse($('#eh').value || '{}'); } catch { return alert('هدرها JSON معتبر نیست'); }
+  const r = await send({ name: 'ویرایشگر', method: $('#em').value, url: val('eu'), headers: h, body: $('#eb').value });
+  const j = J(r); if (j.access_token) S.token = j.access_token;
+};
+cart(); loadTpl();
+</script></body></html>

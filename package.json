@@ -1,0 +1,42 @@
+{
+  "name": "digipay-tester",
+  "version": "1.0.0",
+  "description": "DigiPay web-service & checkout tester",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "local.digipay.tester",
+    "productName": "DigiPay Tester",
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "YOUR_GITHUB_USER",
+      "repo": "digipay-tester",
+      "private": true,
+      "releaseType": "release"
+    }
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_GITHUB_USER/digipay-tester.git"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  }
+}
