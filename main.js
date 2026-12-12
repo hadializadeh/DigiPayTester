@@ -6,7 +6,7 @@ let win, cbUrl = '';
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, title: 'DigiPay Tester',
+    width: 1440, height: 900, title: 'DigiPay Tester', icon: path.join(__dirname, 'assets', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), webviewTag: true, contextIsolation: true },
   });
   win.setMenuBarVisibility(false);

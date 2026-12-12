@@ -4,7 +4,13 @@
     npm install
     npm start
 
-ساخت exe قابل حمل:
-    npm run dist      (خروجی در پوشه dist)
+ساخت نصب‌کننده (فقط برای تست محلی):
+    npm run dist
 
-فرایند: تنظیمات -> فروشگاه -> پرداخت با دیجی‌پی -> صفحه پرداخت داخل برنامه -> callback -> verify (-> deliver) -> refund.
+انتشار نسخه جدید:
+    1) version را در package.json بالا ببرید
+    2) commit و push
+    3) تگ v<version> بسازید (مثلا v1.5.1) و push کنید
+    GitHub Actions فایل exe را در Releases می‌سازد.
+
+به‌روزرسانی: تنظیمات -> به‌روزرسانی برنامه -> ذخیره توکن -> بررسی و به‌روزرسانی.

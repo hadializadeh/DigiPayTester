@@ -1,6 +1,6 @@
 {
   "name": "digipay-tester",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "description": "DigiPay web-service & checkout tester",
   "main": "main.js",
   "scripts": {
@@ -16,27 +16,38 @@
     "appId": "local.digipay.tester",
     "productName": "DigiPay Tester",
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
     },
     "publish": {
       "provider": "github",
-      "owner": "YOUR_GITHUB_USER",
-      "repo": "digipay-tester",
+      "owner": "hadializadeh",
+      "repo": "DigiPayTester",
       "private": true,
       "releaseType": "release"
-    }
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "assets/**",
+      "package.json"
+    ]
   },
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_GITHUB_USER/digipay-tester.git"
+    "url": "https://github.com/hadializadeh/DigiPayTester.git"
   },
   "dependencies": {
     "electron-updater": "^6.3.9"
-  }
+  },
+  "author": "hadializadeh"
 }
