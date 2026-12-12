@@ -1,6 +1,6 @@
 {
   "name": "digipay-tester",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "DigiPay web-service & checkout tester",
   "main": "main.js",
   "scripts": {
@@ -30,7 +30,6 @@
       "provider": "github",
       "owner": "hadializadeh",
       "repo": "DigiPayTester",
-      "private": true,
       "releaseType": "release"
     },
     "files": [

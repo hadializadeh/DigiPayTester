@@ -62,6 +62,7 @@ pre{margin:0;padding:8px;background:var(--code);border-radius:4px;direction:ltr;
     <button data-t="browser">صفحه پرداخت دیجی‌پی</button>
     <button data-t="editor">ویرایشگر درخواست</button>
     <button data-t="settings">تنظیمات</button>
+    <button data-t="update">به‌روزرسانی نرم‌افزار</button>
   </nav>
 
   <div class="panel on" id="p-store">
@@ -98,6 +99,44 @@ pre{margin:0;padding:8px;background:var(--code);border-radius:4px;direction:ltr;
     <p class="hint">قالب‌ها با مقادیر فعلی فروشگاه و تنظیمات پر می‌شوند. توکن و کد رهگیری از مرحله‌های قبل خودکار جایگذاری می‌شود.</p>
   </div>
 
+  <div class="panel" id="p-update">
+    <h2>به‌روزرسانی نرم‌افزار</h2>
+    <div class="cart">
+      <table>
+        <tr><td>نسخه فعلی</td><td id="u-cur" dir="ltr" style="text-align:left">-</td></tr>
+        <tr><td>آخرین نسخه در GitHub</td><td id="u-new" dir="ltr" style="text-align:left">-</td></tr>
+      </table>
+      <div id="u-st" style="margin:12px 0;padding:9px 12px;border-radius:4px;background:var(--code);border-right:4px solid var(--line)">برای بررسی، دکمه را بزنید.</div>
+      <div style="height:8px;background:var(--code);border-radius:4px;overflow:hidden;margin-bottom:12px"><div id="u-bar" style="height:100%;width:0;background:var(--acc);transition:width .2s"></div></div>
+      <pre id="u-notes" style="white-space:pre-wrap;direction:ltr;text-align:left;margin:0 0 12px;display:none"></pre>
+      <button type="button" class="b s" id="u-check">بررسی مجدد</button>
+      <button type="button" class="b pay" id="u-go" style="display:none">دانلود و به‌روزرسانی</button>
+    </div>
+    <script>
+      (function () {
+        var $ = function (i) { return document.getElementById(i); };
+        var st = function (t, c) { $('u-st').textContent = t; $('u-st').style.borderColor = c || 'var(--line)'; };
+        dp.version().then(function (v) { $('u-cur').textContent = v; });
+        function check() { $('u-go').style.display = 'none'; $('u-notes').style.display = 'none'; $('u-bar').style.width = '0'; $('u-check').disabled = true; dp.checkUpdate(); }
+        dp.onUpdate(function (d) {
+          if (d.type === 'checking') st('در حال بررسی GitHub...');
+          else if (d.type === 'available') {
+            $('u-new').textContent = d.version; st('نسخه جدید ' + d.version + ' موجود است.', 'var(--warn)');
+            $('u-go').style.display = ''; $('u-check').disabled = false;
+            if (d.notes) { $('u-notes').textContent = d.notes; $('u-notes').style.display = ''; }
+          } else if (d.type === 'none') { $('u-new').textContent = d.version || $('u-cur').textContent; st('برنامه به‌روز است.', 'var(--ok)'); $('u-check').disabled = false; }
+          else if (d.type === 'progress') { st('در حال دانلود: ' + d.percent + '٪'); $('u-bar').style.width = d.percent + '%'; }
+          else if (d.type === 'downloaded') { st('دانلود تمام شد. برنامه بسته و دوباره اجرا می‌شود...', 'var(--ok)'); $('u-bar').style.width = '100%'; }
+          else if (d.type === 'dev') { st('به‌روزرسانی فقط در نسخه نصب‌شده (exe) کار می‌کند، نه با npm start.', 'var(--warn)'); $('u-check').disabled = false; }
+          else if (d.type === 'error') { st('خطا: ' + d.msg, 'var(--err)'); $('u-check').disabled = false; $('u-go').disabled = false; }
+        });
+        $('u-check').onclick = check;
+        $('u-go').onclick = function () { this.disabled = true; $('u-check').disabled = true; st('شروع دانلود...'); dp.installUpdate(); };
+        document.querySelector('nav button[data-t="update"]').addEventListener('click', function () { if ($('u-new').textContent === '-') check(); });
+      })();
+    </script>
+  </div>
+
   <div class="panel" id="p-settings">
     <h2>اطلاعات حساب دیجی‌پی</h2>
     <div class="grid">
@@ -113,29 +152,6 @@ pre{margin:0;padding:8px;background:var(--code);border-radius:4px;direction:ltr;
         ['pwd', 'csec'].forEach(function (id) { document.getElementById(id).type = show ? 'text' : 'password'; });
         this.textContent = show ? 'مخفی کردن رمز عبور و Client Secret' : 'نمایش رمز عبور و Client Secret';
       };
-    </script>
-    <h2>به‌روزرسانی برنامه</h2>
-    <div class="grid">
-      <label>توکن GitHub (فقط‌خواندنی)<input id="ghtok" class="l" type="password" placeholder="github_pat_..."></label>
-    </div>
-    <p>
-      <button type="button" class="b s" id="savetok">ذخیره توکن</button>
-      <button type="button" class="b" id="chkupd">بررسی و به‌روزرسانی</button>
-      <span id="updmsg" style="margin-inline-start:10px"></span>
-    </p>
-    <p class="hint" id="verline"></p>
-    <script>
-      (async function () {
-        var $m = document.getElementById('updmsg');
-        document.getElementById('verline').textContent = 'نسخه فعلی: ' + await dp.version() + ((await dp.hasToken()) ? ' — توکن ذخیره شده است.' : '');
-        dp.onUpdate(function (d) { $m.textContent = d.msg; document.getElementById('chkupd').disabled = !d.done; });
-        document.getElementById('savetok').onclick = async function () {
-          var ok = await dp.setToken(document.getElementById('ghtok').value);
-          document.getElementById('ghtok').value = '';
-          $m.textContent = ok ? 'توکن ذخیره شد.' : 'توکن پاک شد یا ذخیره نشد.';
-        };
-        document.getElementById('chkupd').onclick = function () { this.disabled = true; dp.checkUpdate(); };
-      })();
     </script>
     <h2>سفارش</h2>
     <div class="grid">

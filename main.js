@@ -1,7 +1,6 @@
-const { app, BrowserWindow, ipcMain, session, clipboard, safeStorage, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, session, clipboard, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
-const fs = require('fs');
 let win, cbUrl = '';
 
 // Electron bug: the gateway page creates/destroys iframes quickly and Electron throws
@@ -70,36 +69,29 @@ ipcMain.handle('http', async (_, r) => {
 });
 
 
-// ---------- Auto-update (private GitHub repo) ----------
-// GitHub token (read-only, this repo only) is stored encrypted via the OS (safeStorage).
-const tokFile = () => path.join(app.getPath('userData'), 'gh.token');
-const getToken = () => { try { return safeStorage.decryptString(fs.readFileSync(tokFile())); } catch { return ''; } };
-const say = (msg, extra = {}) => win && win.webContents.send('upd', { msg, ...extra });
-
-autoUpdater.autoDownload = true;
-autoUpdater.on('update-available', (i) => say('نسخه جدید ' + i.version + ' پیدا شد. در حال دانلود...'));
-autoUpdater.on('update-not-available', () => say('برنامه به‌روز است.', { done: true }));
-autoUpdater.on('download-progress', (p) => say('دانلود: ' + Math.round(p.percent) + '%'));
-autoUpdater.on('update-downloaded', () => { say('دانلود تمام شد. برنامه دوباره اجرا می‌شود...', { done: true }); setTimeout(() => autoUpdater.quitAndInstall(true, true), 1500); });
-autoUpdater.on('error', (e) => say('خطا: ' + (e && e.message ? e.message.split('\n')[0] : e), { done: true }));
+// ---------- Auto-update (public GitHub repo, no token needed) ----------
+const send = (d) => win && !win.isDestroyed() && win.webContents.send('upd', d);
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = false;
+autoUpdater.on('checking-for-update', () => send({ type: 'checking' }));
+autoUpdater.on('update-available', (i) => {
+  const n = Array.isArray(i.releaseNotes) ? i.releaseNotes.map((x) => x.note).join('\n') : i.releaseNotes || '';
+  send({ type: 'available', version: i.version, notes: String(n), date: i.releaseDate });
+});
+autoUpdater.on('update-not-available', (i) => send({ type: 'none', version: i.version }));
+autoUpdater.on('download-progress', (p) => send({ type: 'progress', percent: Math.round(p.percent) }));
+autoUpdater.on('update-downloaded', () => { send({ type: 'downloaded' }); setTimeout(() => autoUpdater.quitAndInstall(true, true), 1500); });
+autoUpdater.on('error', (e) => send({ type: 'error', msg: String((e && e.message) || e).split('\n')[0] }));
 
 ipcMain.handle('ver', () => app.getVersion());
-ipcMain.handle('tok:has', () => !!getToken());
-ipcMain.handle('tok:set', (_, t) => {
-  t = String(t || '').trim();
-  if (!t) { try { fs.unlinkSync(tokFile()); } catch {} return false; }
-  if (!safeStorage.isEncryptionAvailable()) return false;
-  fs.writeFileSync(tokFile(), safeStorage.encryptString(t));
-  return true;
-});
 ipcMain.handle('upd:check', async () => {
-  if (!app.isPackaged) return say('به‌روزرسانی فقط در نسخه نصب‌شده (exe) کار می‌کند.', { done: true });
-  const token = getToken();
-  if (!token) return say('ابتدا توکن GitHub را ذخیره کنید.', { done: true });
+  if (!app.isPackaged) return send({ type: 'dev' });
   const p = require('./package.json').build.publish;
-  autoUpdater.setFeedURL({ provider: 'github', owner: p.owner, repo: p.repo, private: true, token });
-  say('در حال بررسی...');
-  try { await autoUpdater.checkForUpdates(); } catch (e) { say('خطا: ' + String(e.message).split('\n')[0], { done: true }); }
+  autoUpdater.setFeedURL({ provider: 'github', owner: p.owner, repo: p.repo });
+  try { await autoUpdater.checkForUpdates(); } catch (e) { send({ type: 'error', msg: String(e.message).split('\n')[0] }); }
+});
+ipcMain.handle('upd:install', async () => {
+  try { await autoUpdater.downloadUpdate(); } catch (e) { send({ type: 'error', msg: String(e.message).split('\n')[0] }); }
 });
 
 app.on('window-all-closed', () => app.quit());
